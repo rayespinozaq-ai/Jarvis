@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS · Command Center</title>
+<style>
+  :root {
+    --bg: #0d0d0f; --panel: #16161a; --line: #2a2a30; --text: #f2efe9; --muted: #9a968f;
+    --orange: #ff6b1a; --orange-soft: rgba(255,107,26,.14); --green: #3ecf6e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 800; letter-spacing: .14em; font-size: 20px; }
+  .brand span { color: var(--orange); }
+  .sub { color: var(--muted); font-size: 13px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px; display: grid; gap: 24px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .stat, .card, .ask { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .stat { padding: 16px 18px; }
+  .stat b { display: block; font-size: 26px; }
+  .stat small { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    margin-right: 6px; box-shadow: 0 0 8px var(--green); }
+
+  .ask { padding: 20px; display: flex; gap: 12px; align-items: center; border-color: var(--orange);
+    box-shadow: 0 0 0 4px var(--orange-soft); }
+  .ask input { flex: 1; background: transparent; border: 0; color: var(--text); font-size: 17px; outline: none; }
+  .ask .prompt { color: var(--orange); font-weight: 700; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+    background: #202026; color: var(--text); padding: 8px 14px; }
+  button:hover { border-color: var(--orange); }
+  button.primary { background: var(--orange); border-color: var(--orange); color: #111; font-weight: 700; }
+  button.mic.on { background: var(--orange); color: #111; }
+
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .card { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card .num { color: var(--orange); font-weight: 800; font-size: 13px; letter-spacing: .08em; }
+  .card h3 { margin: 0; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
+  .card .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .card .row button { font-size: 12px; padding: 5px 9px; }
+  .tag { font-size: 11px; color: var(--muted); }
+
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .flow div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .flow b { color: var(--orange); }
+
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--orange); color: #111; padding: 10px 18px; border-radius: 8px; font-weight: 700;
+    opacity: 0; transition: .2s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 0 32px; }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">JAR<span>VIS</span></div>
+    <div class="sub">Personal AI Operating System · Core: Claude Code</div>
+  </div>
+  <div class="sub" id="clock"></div>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="stat"><small>Agents</small><b><span class="dot"></span>10 active</b></div>
+    <div class="stat"><small>Email</small><b>Gmail + Outlook</b></div>
+    <div class="stat"><small>Calendars</small><b>Google + Outlook</b></div>
+    <div class="stat"><small>Guardian</small><b>Approval on</b></div>
+  </section>
+
+  <section class="ask" aria-label="Ask JARVIS">
+    <span class="prompt">&gt;</span>
+    <input id="cmd" placeholder="Ask JARVIS anything… (Enter copies the command for Claude Code)" autocomplete="off">
+    <button class="mic" id="mic" title="Speak a command" aria-label="Speak a command">🎤</button>
+    <button class="primary" id="go">Copy</button>
+  </section>
+
+  <section>
+    <h2>Quick commands</h2>
+    <div class="grid" id="quick"></div>
+  </section>
+
+  <section>
+    <h2>The 10 agents</h2>
+    <div class="grid" id="agents"></div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <div class="flow">
+      <div><b>1.</b> You give a command — typed or spoken.</div>
+      <div><b>2.</b> JARVIS routes it to the right agents.</div>
+      <div><b>3.</b> Guardian checks anything that sends, books or pays.</div>
+      <div><b>4.</b> You approve. The work gets done and Memory logs it.</div>
+    </div>
+  </section>
+</main>
+<footer>Paste copied commands into Claude Code opened in the Jarvis folder.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const QUICK = [
+  ["Brief me", "/brief", "Schedule, important email, client tasks, top 3 priorities."],
+  ["Triage inbox", "/inbox", "Gmail + Outlook: what needs you, with drafts ready."],
+  ["Prep next meeting", "/prep", "Attendees, context, open items, talking points."],
+  ["Plan my day", "/plan-day", "Meetings, top 3, and proposed focus blocks."],
+  ["Follow-ups", "/followups", "Who you owe, who owes you, drafted nudges."],
+  ["Find opportunities", "/opportunities", "New business opportunities in your niche."],
+  ["Finance summary", "/finance-summary", "Revenue, expenses, cash, goal progress."],
+  ["Content plan", "/content-plan", "7 ideas with hooks + this week's calendar."],
+];
+const AGENTS = [
+  ["01", "Email", "Organizes Gmail and Outlook, identifies priorities and drafts replies.", ["/inbox", "/jarvis summarize my emails"]],
+  ["02", "Calendar", "Reviews meetings, deadlines and scheduling conflicts.", ["/prep", "/jarvis what's on my calendar this week"]],
+  ["03", "Research", "Finds opportunities, analyzes markets, turns data into insights.", ["/opportunities", "/jarvis analyze my top 3 competitors"]],
+  ["04", "Business", "Organizes projects, client tasks and follow-ups.", ["/followups", "/jarvis give me a project update and what needs my attention"]],
+  ["05", "Finance", "Tracks expenses, revenue and financial goals.", ["/finance-summary", "/jarvis how much am I owed right now"]],
+  ["06", "Content", "Ideas, scripts, captions and a content calendar.", ["/content-plan", "/jarvis write 3 video scripts with captions"]],
+  ["07", "Briefing", "A personalized daily report with priorities and next steps.", ["/brief", "/brief spoken version only"]],
+  ["08", "Memory", "Remembers projects, preferences and past decisions.", ["/remember ", "/remember what did we decide about pricing"]],
+  ["09", "Voice", "Turns spoken commands into tasks and workflows.", ["/jarvis "]],
+  ["10", "Guardian", "Permissions and guardrails; asks before sensitive actions.", ["/jarvis show me the guardian policy"]],
+];
+
+const toast = document.getElementById("toast");
+function copy(text) {
+  const done = () => { toast.textContent = "Copied: " + text; toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 1600); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+  else fallback(text, done);
+}
+function fallback(text, done) {
+  const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t);
+  t.select(); document.execCommand("copy"); t.remove(); done();
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls;
+  if (text != null) e.textContent = text; return e; }
+
+const quick = document.getElementById("quick");
+QUICK.forEach(([title, cmd, desc]) => {
+  const c = el("div", "card"); c.append(el("h3", null, title), el("p", null, desc));
+  const r = el("div", "row"); const b = el("button", null, cmd); b.onclick = () => copy(cmd);
+  r.append(b); c.append(r); quick.append(c);
+});
+const agents = document.getElementById("agents");
+AGENTS.forEach(([n, name, desc, cmds]) => {
+  const c = el("div", "card");
+  c.append(el("div", "num", n + " — AGENT"), el("h3", null, name), el("p", null, desc));
+  const r = el("div", "row");
+  cmds.forEach(cmd => { const b = el("button", null, cmd.trim()); b.onclick = () => copy(cmd); r.append(b); });
+  c.append(r); agents.append(c);
+});
+
+const input = document.getElementById("cmd");
+function toCommand(raw) {
+  let s = raw.trim().replace(/^(hey\s+)?jarvis[,\s]*/i, "");
+  if (!s) return "";
+  return s.startsWith("/") ? s : "/jarvis " + s;
+}
+function submit() { const c = toCommand(input.value); if (c) copy(c); }
+document.getElementById("go").onclick = submit;
+input.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const mic = document.getElementById("mic");
+if (!SR) { mic.title = "Voice input needs Chrome or Edge"; mic.disabled = true; mic.style.opacity = .4; }
+else {
+  const rec = new SR(); rec.lang = "en-US"; rec.interimResults = true;
+  rec.onresult = e => { input.value = Array.from(e.results).map(r => r[0].transcript).join(""); };
+  rec.onend = () => { mic.classList.remove("on"); if (input.value.trim()) submit(); };
+  mic.onclick = () => { input.value = ""; mic.classList.add("on"); rec.start(); };
+}
+
+const clock = document.getElementById("clock");
+function tick() { clock.textContent = new Date().toLocaleString([], { weekday: "short", month: "short",
+  day: "numeric", hour: "numeric", minute: "2-digit" }); }
+tick(); setInterval(tick, 30000);
+</script>
+</body>
+</html>
